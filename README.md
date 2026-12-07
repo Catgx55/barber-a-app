@@ -11,6 +11,7 @@ Aplicación web para **Barbería El Caballero**, en Armenia, Quindío. Incluye u
 - [Backend y MySQL](#backend-y-mysql)
 - [Modelo de datos](#modelo-de-datos)
 - [API REST y permisos](#api-rest-y-permisos)
+- [Ejemplos paso a paso](#ejemplos-paso-a-paso)
 - [Pruebas](#pruebas)
 - [Limitaciones y seguridad antes de producción](#limitaciones-y-seguridad-antes-de-producción)
 
@@ -270,7 +271,130 @@ El backend calcula el importe y la duración desde los servicios activos, compru
 
 CORS permite el origen `http://localhost:5173` y los métodos GET, POST, PUT, PATCH, DELETE y OPTIONS desde `ApiSecurityConfig`. Para otros dominios, modifica la lista explícita de orígenes allí.
 
-Para preparar un barbero desde la API, autentícate como administrador, consulta `GET /api/roles` y crea el usuario con el ID de rol `BARBER` usando `POST /api/users/register`. Después crea su perfil en `/api/barbers` con ese `userId`, una `specialty` y `isActive: true`. La página pública solo muestra perfiles activos.
+### Ejemplos paso a paso
+
+Los siguientes ejemplos permiten crear un barbero y una cita desde una terminal. Todos los datos son ficticios y deben reemplazarse antes de usarse.
+
+#### 1. Crear un barbero
+
+Primero inicia sesión como administrador mediante las variables configuradas al arrancar el backend:
+
+```sh
+export APP_ADMIN_EMAIL="cesar@ejemplo.com"
+export APP_ADMIN_PASSWORD="CAMBIA_ESTA_CLAVE_ADMIN"
+```
+
+Consulta los roles y copia el `id` del objeto con `name: "BARBER"`:
+
+```sh
+curl -u "$APP_ADMIN_EMAIL:$APP_ADMIN_PASSWORD" \
+  http://localhost:8080/api/roles
+```
+
+Crea después la cuenta de acceso del barbero. Sustituye `2` por el ID real del rol `BARBER` si tu base no comenzó exactamente con ese valor:
+
+```sh
+curl -X POST http://localhost:8080/api/users/register \
+  -u "$APP_ADMIN_EMAIL:$APP_ADMIN_PASSWORD" \
+  -H 'Content-Type: application/json' \
+    -d '{
+      "firstName": "Juan",
+      "lastName": "Pérez",
+      "email": "juan.barbero@example.com",
+      "phone": "+573001234567",
+      "password": "CAMBIA_ESTA_CLAVE_BARBERO",
+      "rolesId": 2
+    }'
+```
+
+La respuesta devuelve el usuario creado, por ejemplo:
+
+```json
+{
+  "id": 7,
+  "firstName": "Juan",
+  "lastName": "Pérez",
+  "email": "juan.barbero@example.com",
+  "phone": "+573001234567",
+  "rolesId": {
+    "name": "BARBER"
+  }
+}
+```
+
+Finalmente, crea el perfil profesional con el `id` del usuario:
+
+```sh
+curl -X POST http://localhost:8080/api/barbers \
+  -u "$APP_ADMIN_EMAIL:$APP_ADMIN_PASSWORD" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "userId": 7,
+    "specialty": "Cortes clásicos y degradados",
+    "isActive": true
+  }'
+```
+
+La respuesta incluye el perfil recién creado y su ID:
+
+```json
+{
+  "id": 3,
+  "userId": 7,
+  "firstName": "Juan",
+  "lastName": "Pérez",
+  "specialty": "Cortes clásicos y degradados",
+  "isActive": true
+}
+```
+
+Este perfil puede aparecer en `GET /api/public/barbers` mientras `isActive` sea `true`.
+
+#### 2. Crear una cita pública
+
+Consulta primero los servicios activos y selecciona uno o varios IDs:
+
+```sh
+curl http://localhost:8080/api/services/active
+curl http://localhost:8080/api/public/barbers
+```
+
+En este ejemplo se reservará el servicio `1` con el barbero `3`. Cambia ambos IDs si tus datos son diferentes, y usa una fecha futura dentro del horario configurado:
+
+```sh
+curl -X POST http://localhost:8080/api/public/appointments \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "firstName": "Ana",
+    "lastName": "Pérez",
+    "email": "ana@example.com",
+    "phone": "+573109876543",
+    "barberId": 3,
+    "appointmentDate": "2026-12-12",
+    "startTime": "10:00",
+    "notes": "Prefiero un degradado con poco volumen arriba",
+    "serviceIds": [1],
+    "paymentMethod": "NEQUI"
+  }'
+```
+
+El servidor crea o reutiliza el cliente por correo, calcula el precio y la duración desde los servicios y asigna el estado inicial `PENDIENTE`. Una respuesta exitosa tiene formato similar a:
+
+```json
+{
+  "id": 12,
+  "appointmentDate": "2026-12-12",
+  "startTime": "10:00",
+  "endTime": "10:45",
+  "totalAmount": 25000,
+  "statusName": "PENDIENTE",
+  "barberName": "Juan Pérez",
+  "clientName": "Ana Pérez",
+  "paymentMethod": "NEQUI"
+}
+```
+
+Los valores `endTime` y `totalAmount` dependen de los servicios seleccionados. Los métodos de pago admitidos son `NEQUI`, `DAVIPLATA` y `EFECTIVO`; esta reserva no procesa pagos ni envía cobros.
 
 ## Pruebas
 

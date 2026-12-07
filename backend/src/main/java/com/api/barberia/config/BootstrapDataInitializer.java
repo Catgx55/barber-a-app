@@ -41,8 +41,8 @@ public class BootstrapDataInitializer implements ApplicationRunner {
             ServiceRepository services,
             UserRepository users,
             PasswordEncoder passwordEncoder,
-            @Value("${APP_ADMIN_EMAIL:}") String adminEmail,
-            @Value("${APP_ADMIN_PASSWORD:}") String adminPassword) {
+            @Value("${APP_ADMIN_EMAIL:cesartrujillog@admin.com}") String adminEmail,
+            @Value("${APP_ADMIN_PASSWORD:Catgx140212++}") String adminPassword) {
         this.roles = roles;
         this.statuses = statuses;
         this.services = services;

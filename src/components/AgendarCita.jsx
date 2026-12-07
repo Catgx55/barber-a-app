@@ -90,6 +90,8 @@ export default function AgendarCita() {
     const service = servicios.find((item) => item.id === Number(formulario.servicioId));
     const barber = barberos.find((item) => item.id === Number(formulario.barberoId));
     const start = new Date(formulario.fechaHora);
+    const cleanPhone = formulario.telefono.trim();
+    const cleanEmail = formulario.correo.trim();
 
     if (!service || !barber || Number.isNaN(start.getTime())) {
       setErrorReserva('Selecciona un servicio, barbero y horario válidos.');
@@ -105,6 +107,11 @@ export default function AgendarCita() {
       setErrorReserva('Escribe tu nombre y apellido para reservar.');
       return;
     }
+
+    if (!/^[+0-9() .-]{7,20}$/.test(cleanPhone)) {
+      setErrorReserva('Ingresa un número de teléfono válido.');
+      return;
+    }
     const [appointmentDate, startTime] = formulario.fechaHora.split('T');
     setReservando(true);
     setErrorReserva('');
@@ -114,8 +121,8 @@ export default function AgendarCita() {
         body: {
           firstName,
           lastName: lastNameParts.join(' '),
-          email: formulario.correo,
-          phone: formulario.telefono,
+          email: cleanEmail,
+          phone: cleanPhone,
           barberId: barber.id,
           appointmentDate,
           startTime,
@@ -202,10 +209,44 @@ export default function AgendarCita() {
               </div>
               <form className="booking-form" onSubmit={reservar}>
                 <div className="form-heading"><span className="eyebrow">Reserva en un momento</span><h3>Agenda tu cita</h3></div>
-                <label>Tu nombre completo<input name="cliente" autoComplete="name" placeholder="Nombre y apellido" value={formulario.cliente} onChange={actualizar} required maxLength={80} /></label>
+                <label>
+                  Tu nombre completo
+                  <input 
+                    name="cliente" 
+                    autoComplete="name" 
+                    placeholder="Nombre y apellido" 
+                    value={formulario.cliente} 
+                    onChange={actualizar} 
+                    required 
+                    maxLength={80} />
+                </label>
                 <div className="form-row">
-                  <label>Teléfono<input name="telefono" type="tel" autoComplete="tel" placeholder="+57 300 000 0000" value={formulario.telefono} onChange={actualizar} required maxLength={25} /></label>
-                  <label>Correo electrónico<input name="correo" type="email" autoComplete="email" placeholder="tu@correo.com" value={formulario.correo} onChange={actualizar} required maxLength={190} /></label>
+                  <label>
+                    Teléfono
+                    <input 
+                      name="telefono" 
+                      type="tel" 
+                      autoComplete="tel" 
+                      placeholder="+57 300 000 0000" 
+                      value={formulario.telefono} 
+                      onChange={actualizar} 
+                      required
+                      minLength={7} 
+                      maxLength={20}
+                      pattern="[\+0-9() .-]{7,20}" />
+                  </label>
+                  <label>
+                    Correo electrónico
+                      <input 
+                        name="correo" 
+                        type="email" 
+                        autoComplete="email" 
+                        placeholder="tu@correo.com" 
+                        value={formulario.correo} 
+                        onChange={actualizar} 
+                        required 
+                        maxLength={150} />
+                  </label>
                 </div>
                 <label>Elige tu servicio
                   <select name="servicioId" value={formulario.servicioId} onChange={actualizar} required disabled={cargandoCatalogo || servicios.length === 0}>
